@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health and Basic Care</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,Helvetica,sans-serif}
+body{background:#eef7f2;color:#1f2d27;padding:16px}
+.wrap{max-width:640px;margin:0 auto}
+h1{text-align:center;color:#1f7a55;margin:12px 0 4px}
+.sub{text-align:center;color:#55695f;margin-bottom:16px;font-size:14px}
+.card{background:#fff;border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}
+input,select{width:100%;padding:10px;border:1px solid #c5d6cd;border-radius:8px;font-size:15px}
+button{width:100%;margin-top:16px;padding:13px;background:#1f7a55;color:#fff;border:none;border-radius:10px;font-size:16px;cursor:pointer}
+button:hover{background:#176343}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.warn{background:#fff3cd;border-left:5px solid #e0a800;padding:12px;border-radius:8px;margin-bottom:12px}
+.bad{background:#fde2e2;border-left:5px solid #d33;padding:12px;border-radius:8px;margin-bottom:12px}
+.good{background:#e1f5e9;border-left:5px solid #1f7a55;padding:12px;border-radius:8px;margin-bottom:12px}
+h2{color:#1f7a55;margin-bottom:8px;font-size:19px}
+h3{margin:12px 0 4px;font-size:16px}
+ul{margin-left:20px;line-height:1.6}
+.hidden{display:none}
+.stat{display:inline-block;background:#eef7f2;border-radius:8px;padding:8px 12px;margin:4px 4px 4px 0;font-size:14px}
+.small{font-size:12px;color:#66786f;text-align:center;margin-top:10px}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+td,th{border:1px solid #d5e2db;padding:8px;font-size:14px;text-align:left}
+th{background:#eef7f2}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Health and Basic Care</h1>
+<p class="sub">Your personal diet and exercise plan</p>
+
+<div class="card" id="formCard">
+<label>Your name</label>
+<input id="name" placeholder="e.g. Sarah">
+<div class="row">
+<div><label>Age</label><input id="age" type="number" placeholder="years"></div>
+<div><label>Gender</label><select id="gender"><option value="female">Female</option><option value="male">Male</option></select></div>
+</div>
+<div class="row">
+<div><label>Height (cm)</label><input id="height" type="number" placeholder="e.g. 160"></div>
+<div><label>Current weight (kg)</label><input id="weight" type="number" placeholder="e.g. 70"></div>
+</div>
+<div class="row">
+<div><label>Goal weight (kg)</label><input id="goal" type="number" placeholder="e.g. 62"></div>
+<div><label>Duration (weeks)</label><input id="weeks" type="number" placeholder="e.g. 12"></div>
+</div>
+<label>Daily activity level</label>
+<select id="activity">
+<option value="1.2">Mostly sitting (little movement)</option>
+<option value="1.375">Light (some walking)</option>
+<option value="1.55">Moderate (on your feet often)</option>
+<option value="1.725">Very active (physical work)</option>
+</select>
+<label>Food preference</label>
+<select id="diet">
+<option value="nonveg">Eats everything</option>
+<option value="veg">Vegetarian</option>
+</select>
+<label>When can you exercise?</label>
+<select id="time">
+<option value="morning">Morning</option>
+<option value="evening">Evening</option>
+<option value="night">Night</option>
+<option value="both">Morning and evening (twice a day)</option>
+</select>
+<label>Health conditions (e.g. diabetes, thyroid, heart) - optional</label>
+<input id="cond" placeholder="Leave empty if none">
+<button onclick="makePlan()">Create my plan</button>
+<p class="small">General guidance only, not medical advice.</p>
+</div>
+
+<div id="result" class="hidden"></div>
+</div>
+
+<script>
+function makePlan(){
+ var name=document.getElementById('name').value.trim()||'Friend';
+ var age=+document.getElementById('age').value;
+ var gender=document.getElementById('gender').value;
+ var h=+document.getElementById('height').value;
+ var w=+document.getElementById('weight').value;
+ var g=+document.getElementById('goal').value;
+ var weeks=+document.getElementById('weeks').value;
+ var act=+document.getElementById('activity').value;
+ var diet=document.getElementById('diet').value;
+ var time=document.getElementById('time').value;
+ var cond=document.getElementById('cond').value.trim();
+ if(!age||!h||!w||!g||!weeks){alert('Please fill in age, height, weight, goal weight and duration.');return;}
+ if(age<18){alert('This app is for adults (18+). Please ask a doctor or parent for a plan.');return;}
+
+ var bmi=w/((h/100)*(h/100));
+ var goalBmi=g/((h/100)*(h/100));
+ var bmr=(gender==='male')?(10*w+6.25*h-5*age+5):(10*w+6.25*h-5*age-161);
+ var tdee=Math.round(bmr*act);
+ var diff=g-w;
+ var lose=diff<0;
+ var kgTotal=Math.abs(diff);
+ var perWeek=kgTotal/weeks;
+ var html='';
+
+ html+='<div class="card"><h2>Hello '+esc(name)+'!</h2>';
+ html+='<span class="stat">BMI now: '+bmi.toFixed(1)+'</span>';
+ html+='<span class="stat">BMI at goal: '+goalBmi.toFixed(1)+'</span>';
+ html+='<span class="stat">Daily burn: about '+tdee+' kcal</span></div>';
+
+ if(Math.abs(diff)<0.5){
+  html+='<div class="good">Your goal is almost the same as your current weight. We will build a maintenance plan.</div>';
+ }
+
+ var cals=tdee;
+ var minCal=(gender==='male')?1500:1200;
+ if(lose){
+  var minWeeks=Math.ceil(kgTotal/1.0);
+  var idealWeeks=Math.ceil(kgTotal/0.5);
+  if(goalBmi<18.5){
+   html+='<div class="bad"><b>Goal weight note:</b> A goal weight of '+g+' kg would make your BMI '+goalBmi.toFixed(1)+', which is underweight. Please choose a higher goal. A healthy range for your height is about '+(18.5*(h/100)*(h/100)).toFixed(0)+' to '+(24.9*(h/100)*(h/100)).toFixed(0)+' kg.</div>';
+  }
+  if(perWeek>1.0){
+   html+='<div class="bad"><b>Duration is too short.</b> Losing '+kgTotal.toFixed(1)+' kg in '+weeks+' weeks means '+perWeek.toFixed(2)+' kg per week, which is too fast and not safe. A healthy pace is 0.5 to 1 kg per week. Please choose at least '+minWeeks+' weeks (best around '+idealWeeks+' weeks). We will plan using a safe pace.</div>';
+   perWeek=1.0;
+  } else if(perWeek<0.2){
+   html+='<div class="warn"><b>Duration is very long.</b> '+perWeek.toFixed(2)+' kg per week is very slow and it may be hard to stay motivated. You could shorten it to around '+idealWeeks+' weeks.</div>';
+  } else {
+   html+='<div class="good">Great, '+perWeek.toFixed(2)+' kg per week is a healthy and realistic pace.</div>';
+  }
+  cals=Math.round(tdee-(perWeek*7700/7));
+  if(cals<minCal){cals=minCal;html+='<div class="warn">We kept your calories at a safe minimum of '+minCal+' kcal per day.</div>';}
+ } else if(diff>0){
+  var minW=Math.ceil(kgTotal/0.5);
+  if(perWeek>0.5){
+   html+='<div class="bad"><b>Duration is too short.</b> Gaining '+kgTotal.toFixed(1)+' kg in '+weeks+' weeks is '+perWeek.toFixed(2)+' kg per week, which is too fast for healthy gain. Aim for about 0.25 to 0.5 kg per week, so at least '+minW+' weeks.</div>';
+   perWeek=0.5;
+  } else {
+   html+='<div class="good">'+perWeek.toFixed(2)+' kg per week is a healthy pace for gaining weight.</div>';
+  }
+  cals=Math.round(tdee+(perWeek*7700/7));
+ }
+
+ var protein=Math.round(w*1.2);
+ html+='<div class="card"><h2>Your daily targets</h2>';
+ html+='<span class="stat">Calories: '+cals+' kcal</span>';
+ html+='<span class="stat">Protein: about '+protein+' g</span>';
+ html+='<span class="stat">Water: '+(Math.round(w*0.035*10)/10)+' litres</span>';
+ html+='<span class="stat">Sleep: 7 to 8 hours</span></div>';
+
+ var b=Math.round(cals*0.25),l=Math.round(cals*0.35),s=Math.round(cals*0.10),d=Math.round(cals*0.30);
+ var days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+ var bfN=['2 boiled eggs, 1 roti, tea with little sugar','Vegetable omelette, 1 slice brown bread','Oats with milk and a banana','2 eggs scrambled with tomato, 1 roti','Besan chilla with yogurt','Daliya (porridge) with milk and nuts','Boiled eggs, 1 paratha made with little oil, tea'];
+ var bfV=['Besan chilla with yogurt, tea with little sugar','Oats with milk and a banana','Vegetable daliya with a cup of milk','2 slices brown bread with peanut butter, an apple','Moong daal chilla with mint chutney','Poha with peanuts and a glass of milk','Yogurt with fruit and a handful of nuts, 1 roti'];
+ var luN=['Grilled chicken, 1 roti, salad, vegetables','Daal, 1 roti, salad, yogurt','Fish or chicken curry (light oil), rice 1/2 cup, salad','Chana chaat with salad, 1 roti, vegetables','Chicken karahi (light), 1 roti, big salad','Mixed vegetables, daal, 1 roti, salad','Chicken pulao (small portion), raita, salad'];
+ var luV=['Daal, 1 roti, salad, vegetables, yogurt','Chana masala, 1 roti, salad','Mixed vegetable curry, 1/2 cup rice, daal, salad','Paneer bhurji, 1 roti, salad','Rajma, 1/2 cup rice, salad','Aloo gobi (light oil), daal, 1 roti, salad','Vegetable pulao (small portion), raita, salad'];
+ var diN=['Grilled fish or chicken, vegetables, salad','Vegetable soup, 1 small roti, boiled egg','Daal, sauteed vegetables, 1 small roti','Chicken soup, salad, 1 small roti','Grilled chicken tikka, salad, vegetables','Egg curry (light), salad, 1 small roti','Daal, vegetables, salad, 1 small roti'];
+ var diV=['Vegetable soup, 1 small roti, salad','Daal, sauteed vegetables, 1 small roti','Paneer tikka (light oil), salad, vegetables','Mixed vegetable curry, 1 small roti','Lentil soup, salad, 1 small roti','Grilled vegetables and paneer, salad','Daal, vegetables, salad, 1 small roti'];
+ var snacks=['An apple or guava','A handful of almonds or walnuts','Roasted chana','A banana','Cucumber and carrot sticks with yogurt dip','A bowl of fruit chaat (no sugar)','An orange or a pear'];
+ var bf=diet==='veg'?bfV:bfN, lu=diet==='veg'?luV:luN, di=diet==='veg'?diV:diN;
+
+ html+='<div class="card"><h2>Your 7-day balanced diet plan</h2>';
+ html+='<p class="small" style="text-align:left;margin-bottom:8px">Aim for about '+cals+' kcal a day. Breakfast ~'+b+', snack ~'+s+', lunch ~'+l+', dinner ~'+d+' kcal.</p>';
+ html+='<table><tr><th>Day</th><th>Breakfast</th><th>Snack</th><th>Lunch</th><th>Dinner</th></tr>';
+ for(var k=0;k<7;k++){
+  html+='<tr><td><b>'+days[k]+'</b></td><td>'+bf[k]+'</td><td>'+snacks[k]+'</td><td>'+lu[k]+'</td><td>'+di[k]+'</td></tr>';
+ }
+ html+='</table>';
+ html+='<h3>Simple rules</h3><ul><li>Drink water before every meal.</li><li>Cut sugary drinks, fried food and late-night snacks.</li><li>Eat slowly and stop when you are comfortably full.</li><li>Fill half your plate with vegetables and salad.</li></ul></div>';
+
+ var ex='';
+ var morning='<b>Morning:</b> 10 minute warm-up, then 30 minute brisk walk or jog, then 5 minutes of stretching.';
+ var evening='<b>Evening:</b> 20 minutes of strength work (squats, push-ups on knees or wall, plank, lunges: 3 rounds of 10) and a 10 minute walk.';
+ var night='<b>Night:</b> 15 minutes of light stretching or yoga and a short 10 minute walk. Avoid hard workouts right before sleep.';
+ if(time==='morning')ex=morning+'<br><br>Do this 5 days a week and rest on 2 days.';
+ else if(time==='evening')ex=evening+'<br><br>Do this 5 days a week and rest on 2 days.';
+ else if(time==='night')ex=night+'<br><br>Do this 5 days a week and rest on 2 days.';
+ else ex=morning+'<br><br>'+evening+'<br><br>Do this 5 days a week and rest on 2 days.';
+ html+='<div class="card"><h2>Exercise schedule</h2><p>'+ex+'</p></div>';
+
+ html+='<div class="card"><h2>Weekly progress guide</h2><table><tr><th>Week</th><th>Expected weight</th></tr>';
+ var shown=Math.min(weeks,12);
+ for(var i=1;i<=shown;i++){
+  var ew=lose?(w-perWeek*i):(w+perWeek*i);
+  if(lose&&ew<g)ew=g; if(!lose&&diff>0&&ew>g)ew=g;
+  html+='<tr><td>Week '+i+'</td><td>'+ew.toFixed(1)+' kg</td></tr>';
+ }
+ html+='</table><p class="small">Weigh yourself once a week, same time, same day.</p></div>';
+
+ if(cond){
+  html+='<div class="warn"><b>Health note:</b> You mentioned "'+esc(cond)+'". Please check with your doctor before starting this plan.</div>';
+ }
+ html+='<div class="small">This app gives general guidance and is not medical advice. If you feel dizzy, weak or unwell, stop and see a doctor.</div>';
+ html+='<button onclick="backToForm()">Make a new plan</button>';
+
+ var r=document.getElementById('result');
+ r.innerHTML=html;
+ r.classList.remove('hidden');
+ document.getElementById('formCard').classList.add('hidden');
+ window.scrollTo(0,0);
+}
+function backToForm(){
+ document.getElementById('result').classList.add('hidden');
+ document.getElementById('formCard').classList.remove('hidden');
+ window.scrollTo(0,0);
+}
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+</script>
+
+<!-- ANALYTICS SPOT: paste your tracking code below this line. -->
+<!-- Option 1 (simplest, free): Cloudflare Web Analytics gives you a short script tag. Paste it here. -->
+<!-- Option 2: Google Analytics gives you a snippet starting with gtag. Paste it here. -->
+<!-- Option 3: Plausible gives you a one-line script tag. Paste it here. -->
+<!-- Note: analytics only counts visits once the file is online at a public link, not when opened from your computer. -->
+<!-- Keep it to visit counts only. Never send weight, age or name to analytics. -->
+
+</body>
+</html>
